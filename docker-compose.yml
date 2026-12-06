@@ -31,6 +31,9 @@ services:
       - "80:5000"
     environment:
       DATABASE_URL: postgresql://postgres:krishna@postgres:5432/fproject2026
+      
+      MONGODB_URI: ${MONGODB_URI:-}
+      MONGODB_DB_NAME: moolparakh
       NODE_ENV: production
       PORT: 5000
       JWT_SECRET: ${JWT_SECRET:-moolparakh-super-secret-jwt-2026}

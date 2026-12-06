@@ -1,6 +1,7 @@
 // src/controllers/vendorController.ts
 import type { Request, Response } from 'express';
 import db from '@/lib/db.js';
+import { getVendorRawLogs, mongoEnabled } from '@/lib/mongo.js';
 import { runVendorVerificationPipeline } from '@/services/verificationService.js';
 import { recalculateTrustScore } from '@/services/trustEngine.js';
 import { findAlternateSuppliers } from '@/services/alternateSourcingService.js';
@@ -238,5 +239,22 @@ export async function getAlternates(req: Request, res: Response) {
   } catch (err: any) {
     console.error('getAlternates error:', err);
     res.status(500).json({ error: err.message || 'Failed to find alternate suppliers' });
+  }
+}
+
+// ─── GET /api/vendors/:id/raw-logs ──────────────────────────────────────────
+export async function getRawAuditLogs(req: Request, res: Response) {
+  try {
+    if (!mongoEnabled) {
+      res.json({ enabled: false, count: 0, logs: [] });
+      return;
+    }
+    const id = String(req.params.id);
+    const limit = Math.min(Number(req.query.limit || 25), 100);
+    const logs = await getVendorRawLogs(id, limit);
+    res.json({ enabled: true, count: logs.length, logs });
+  } catch (err) {
+    console.error('getRawAuditLogs error:', err);
+    res.status(500).json({ error: 'Failed to fetch raw audit logs' });
   }
 }

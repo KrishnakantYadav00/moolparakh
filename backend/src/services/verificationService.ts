@@ -2,6 +2,7 @@
 // Pipeline orchestrator for KYB checks, auto-fill, alerts, and trust score recalculation
 
 import db from '@/lib/db.js';
+import { logRawAuditEvent } from '@/lib/mongo.js';
 import {
   verifyGstin,
   verifyPan,
@@ -67,6 +68,14 @@ export async function runVendorVerificationPipeline(vendorId: string) {
     try {
       const result = await task.runner();
       results[task.type] = result;
+
+      void logRawAuditEvent({
+        vendorId: vendor.id,
+        eventType: `KYB_${task.type}`,
+        source: result.source,
+        success: result.success,
+        payload: result.data ?? { failureReason: result.failureReason },
+      });
 
       // Update or create verification record in database
       const existingRecord = await db.verificationRecord.findFirst({
@@ -234,6 +243,14 @@ export async function runVendorVerificationPipeline(vendorId: string) {
  */
 export async function runBankVerification(vendorId: string, accountNumber: string, ifsc: string) {
   const result = await verifyBankAccount(accountNumber, ifsc);
+
+  void logRawAuditEvent({
+    vendorId,
+    eventType: 'KYB_BANK_ACCOUNT',
+    source: result.source,
+    success: result.success,
+    payload: result.data ?? { failureReason: result.failureReason },
+  });
 
   const existingRecord = await db.verificationRecord.findFirst({
     where: { vendorId, type: 'BANK_ACCOUNT' },

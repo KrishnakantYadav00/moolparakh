@@ -5,6 +5,7 @@ import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
 import db from '@/lib/db.js';
+import { getMongoDb, mongoEnabled } from '@/lib/mongo.js';
 import { r2Enabled } from '@/lib/r2.js';
 
 import vendorRoutes from '@/routes/vendorRoutes.js';
@@ -28,9 +29,20 @@ app.use(express.json());
 app.get('/health', async (_req, res) => {
   try {
     await db.$queryRaw`SELECT 1`;
+    let mongoStatus = 'not configured';
+    if (mongoEnabled) {
+      try {
+        const mdb = await getMongoDb();
+        await mdb?.command({ ping: 1 });
+        mongoStatus = 'connected';
+      } catch {
+        mongoStatus = 'disconnected';
+      }
+    }
     res.json({
       status: 'healthy',
       db: 'connected',
+      mongo: mongoStatus,
       r2: r2Enabled ? 'configured' : 'not configured (uploads disabled)',
       timestamp: new Date().toISOString(),
     });

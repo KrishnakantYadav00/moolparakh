@@ -11,5 +11,6 @@ router.patch('/:id', vc.updateVendor);
 router.post('/:id/verify', vc.triggerVendorVerification);
 router.get('/:id/relationships', vc.getRelationships);
 router.get('/:id/alternates', vc.getAlternates);
+router.get('/:id/raw-logs', vc.getRawAuditLogs);
 
 export default router;
